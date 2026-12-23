@@ -1,5 +1,7 @@
 # Orca Flow
 
+**简体中文** · [English](README.en.md) · [English user guide](docs/guide.en.md)
+
 **让 Codex 开发，让独立会话审查。发现问题就回到原会话修改，最后由你验收。**
 
 Orca Flow 是 Orca 桌面端的社区插件。把反复使用的开发、测试和审查步骤保存为可视化流程模板，下次只需选择工作树、填入需求。遇到授权请求、返工达到上限或需要人工验收时，流程会停下来等你处理。
