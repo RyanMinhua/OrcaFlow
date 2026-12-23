@@ -1,0 +1,24 @@
+{
+  "extends": "./.orca/types/tsconfig.json",
+  "compilerOptions": {
+    "jsxImportSource": "react",
+    "typeRoots": ["./.orca/types", "./node_modules/@types"],
+    "types": [
+      "orca",
+      "orca-host",
+      "orca-frame",
+      "orca-worker",
+      "orca-services",
+      "orca-testing",
+      "node",
+      "react",
+      "react-dom"
+    ],
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "skipLibCheck": true,
+    "verbatimModuleSyntax": true
+  },
+  "include": ["src", "tests", "scripts/dispatch.ts", "playwright.config.ts"]
+}

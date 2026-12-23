@@ -1,0 +1,58 @@
+{
+  "format": "orca-flow",
+  "version": 1,
+  "flows": [
+    {
+      "id": "code-review",
+      "version": 1,
+      "name": "提交前检查",
+      "description": "审查当前未提交变更，分别核对行为变化和向后兼容性。",
+      "nodes": [
+        {
+          "id": "start",
+          "name": "开始",
+          "x": 0,
+          "y": 0,
+          "kind": "start"
+        },
+        {
+          "id": "review",
+          "name": "独立审查",
+          "x": 0,
+          "y": 144,
+          "kind": "review",
+          "reviewers": [
+            {
+              "name": "兼容性",
+              "prompt": "检查已有调用方、旧数据、序列化格式和失败路径。"
+            }
+          ],
+          "scope": "workspace",
+          "prompt": "按任务需求只读审查当前未提交变更，包括任务开始前的改动。",
+          "fresh": false,
+          "maxReworks": 0,
+          "threshold": "P1"
+        },
+        {
+          "id": "end",
+          "name": "结束",
+          "x": 0,
+          "y": 288,
+          "kind": "end"
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "review",
+          "port": "next"
+        },
+        {
+          "source": "review",
+          "target": "end",
+          "port": "pass"
+        }
+      ]
+    }
+  ]
+}

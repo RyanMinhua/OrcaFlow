@@ -1,0 +1,129 @@
+{
+  "format": "orca-flow",
+  "version": 1,
+  "flows": [
+    {
+      "id": "test-driven-development",
+      "version": 1,
+      "name": "测试驱动开发 · npm",
+      "description": "用失败测试驱动开发，独立审查后通过子流程运行 npm test。使用前请核对项目脚本。",
+      "nodes": [
+        {
+          "id": "start",
+          "name": "开始",
+          "x": 0,
+          "y": 0,
+          "kind": "start"
+        },
+        {
+          "id": "agent",
+          "name": "Codex 开发",
+          "x": 0,
+          "y": 144,
+          "kind": "agent",
+          "prompt": "先为以下需求写一个会失败的测试，核对失败原因，再实现并验证。保留回归用例。\n\n{{input.requirement}}",
+          "again": "请根据本轮反馈继续修改，重新验证并逐条说明处理结果。\n\n{{feedback}}",
+          "session": "reuse",
+          "from": ""
+        },
+        {
+          "id": "review",
+          "name": "独立审查",
+          "x": 0,
+          "y": 288,
+          "kind": "review",
+          "prompt": "检查需求是否满足，重点关注功能错误、回归风险和缺少的测试。复审时重新读取文件并核实上轮问题。",
+          "fresh": false,
+          "maxReworks": 3,
+          "threshold": "P1"
+        },
+        {
+          "id": "verify",
+          "name": "运行 npm 测试",
+          "x": 0,
+          "y": 432,
+          "kind": "subflow",
+          "flowId": "npm-tests"
+        },
+        {
+          "id": "end",
+          "name": "结束",
+          "x": 0,
+          "y": 576,
+          "kind": "end"
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "agent",
+          "port": "next"
+        },
+        {
+          "source": "agent",
+          "target": "review",
+          "port": "next"
+        },
+        {
+          "source": "review",
+          "target": "verify",
+          "port": "pass"
+        },
+        {
+          "source": "review",
+          "target": "agent",
+          "port": "rework"
+        },
+        {
+          "source": "verify",
+          "target": "end",
+          "port": "next"
+        }
+      ]
+    },
+    {
+      "id": "npm-tests",
+      "version": 1,
+      "name": "运行 npm 测试",
+      "description": "在项目根目录运行 npm test，非零退出时停下供人工处理。",
+      "nodes": [
+        {
+          "id": "start",
+          "name": "开始",
+          "x": 0,
+          "y": 0,
+          "kind": "start"
+        },
+        {
+          "id": "tests",
+          "name": "运行测试",
+          "x": 0,
+          "y": 144,
+          "kind": "test",
+          "command": "npm test",
+          "timeout": 900,
+          "onFailure": "stop"
+        },
+        {
+          "id": "end",
+          "name": "结束",
+          "x": 0,
+          "y": 288,
+          "kind": "end"
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "tests",
+          "port": "next"
+        },
+        {
+          "source": "tests",
+          "target": "end",
+          "port": "next"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "format": "orca-flow",
+  "version": 1,
+  "flows": [
+    {
+      "id": "unity-development",
+      "version": 1,
+      "name": "Unity 开发与验收",
+      "description": "核对 Unity 工程与资源，区分静态检查、编辑器测试和运行时验证。",
+      "nodes": [
+        {
+          "id": "start",
+          "name": "开始",
+          "x": 0,
+          "y": 0,
+          "kind": "start"
+        },
+        {
+          "id": "agent",
+          "name": "Codex 开发",
+          "x": 0,
+          "y": 144,
+          "kind": "agent",
+          "prompt": "确认当前 Unity 工程、版本和资源，按以下需求修改，保留已有资源引用与 .meta 文件。分别报告编译、EditMode、PlayMode 以及未覆盖的设备验证。\n\n{{input.requirement}}",
+          "again": "请根据本轮反馈继续修改，重新验证并逐条说明处理结果。\n\n{{feedback}}",
+          "session": "reuse",
+          "from": ""
+        },
+        {
+          "id": "review",
+          "name": "独立审查",
+          "x": 0,
+          "y": 288,
+          "kind": "review",
+          "prompt": "核对资源引用、序列化兼容、生命周期和运行时行为。不能把静态分析当作实际运行结果。",
+          "fresh": false,
+          "maxReworks": 3,
+          "threshold": "P1"
+        },
+        {
+          "id": "approval",
+          "name": "人工验收",
+          "x": 0,
+          "y": 432,
+          "kind": "approval",
+          "prompt": "核对场景表现和设备验证情况。"
+        },
+        {
+          "id": "end",
+          "name": "结束",
+          "x": 0,
+          "y": 576,
+          "kind": "end"
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "agent",
+          "port": "next"
+        },
+        {
+          "source": "agent",
+          "target": "review",
+          "port": "next"
+        },
+        {
+          "source": "review",
+          "target": "approval",
+          "port": "pass"
+        },
+        {
+          "source": "approval",
+          "target": "end",
+          "port": "approve"
+        },
+        {
+          "source": "review",
+          "target": "agent",
+          "port": "rework"
+        },
+        {
+          "source": "approval",
+          "target": "agent",
+          "port": "reject"
+        }
+      ]
+    }
+  ]
+}

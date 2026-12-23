@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dist-tapd/
+release/
+.orca/
+playwright-report/
+test-results/
+*.log

@@ -1,0 +1,101 @@
+.statistics {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  max-width: 1040px;
+  margin-inline: auto;
+  font-variant-numeric: tabular-nums;
+}
+.statistics h3,
+.statistics h4 {
+  flex: none;
+}
+.statistics select {
+  width: min(240px, 60%);
+}
+.stat-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 14px;
+}
+.stat-summary section,
+.stat-nodes {
+  padding: clamp(12px, 3vw, 20px);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+}
+.statistics p {
+  color: var(--ink);
+  margin-top: 12px;
+}
+.stat-meter {
+  display: flex;
+  background: var(--soft);
+  border-radius: 6px;
+  height: 8px;
+  overflow: hidden;
+  margin: 15px 0;
+}
+.stat-meter span {
+  background: var(--accent);
+}
+.stat-states,
+.stat-summary dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(clamp(100px, 28%, 100%), 1fr));
+  gap: 7px 16px;
+  color: var(--ink);
+  font-size: 12px;
+}
+.stat-states > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.stat-states span {
+  height: 7px;
+  width: 7px;
+  border-radius: 50%;
+}
+.stat-states strong {
+  color: var(--fg);
+  margin-left: auto;
+}
+.stat-summary dl {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 0;
+}
+.stat-summary dd {
+  font-size: clamp(15px, 3.2vw, 19px);
+  font-weight: 600;
+  color: var(--fg);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.stat-nodes ol {
+  padding: 0;
+  list-style: none;
+  margin: 0;
+}
+.stat-nodes li {
+  margin-top: 16px;
+}
+.stat-nodes .tile {
+  width: 27px;
+  height: 27px;
+  border-radius: 7px;
+}
+.stat-nodes strong {
+  overflow-wrap: anywhere;
+}
+.stat-nodes .stat-meter {
+  height: 6px;
+  margin: 7px 0 3px;
+}
+.statistics details {
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.7;
+}

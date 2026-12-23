@@ -1,0 +1,55 @@
+.template-tools .search {
+  margin-right: auto;
+}
+.transfer {
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.transfer > button {
+  justify-self: start;
+}
+.transfer textarea {
+  font:
+    12px/1.5 var(--orca-font-mono, Consolas),
+    monospace;
+}
+.file-preview {
+  min-width: 0;
+  background: var(--canvas);
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.file-preview > * + *,
+.file-preview h4 {
+  margin-top: 6px;
+}
+.file-preview > strong {
+  display: block;
+}
+.file-preview pre {
+  background: var(--surface);
+}
+.transfer summary {
+  color: var(--accent);
+}
+.transfer + footer {
+  flex-wrap: wrap;
+}
+@media (max-width: 540px) {
+  .template-tools {
+    flex-wrap: wrap;
+  }
+  .template-tools .search {
+    max-width: none;
+    flex-basis: 100%;
+  }
+  .card footer {
+    flex-wrap: wrap;
+  }
+  .template-tools button {
+    padding: 5px 7px;
+    font-size: 12px;
+  }
+}

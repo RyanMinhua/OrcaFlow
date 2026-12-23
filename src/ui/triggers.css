@@ -1,0 +1,22 @@
+.trigger-card {
+  overflow-wrap: anywhere;
+}
+.trigger-card strong.active {
+  color: var(--accent);
+}
+.trigger-card .row strong {
+  white-space: nowrap;
+}
+.trigger-card small {
+  display: block;
+}
+.trigger-card details {
+  color: var(--ink);
+}
+.trigger-card pre {
+  max-height: 150px;
+  overflow: auto;
+}
+.trigger-card footer {
+  flex-wrap: wrap;
+}

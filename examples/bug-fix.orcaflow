@@ -1,0 +1,90 @@
+{
+  "format": "orca-flow",
+  "version": 1,
+  "flows": [
+    {
+      "id": "bug-fix",
+      "version": 1,
+      "name": "缺陷复现与修复",
+      "description": "先记录复现步骤和失败证据，再做最小修复，由独立会话核对回归风险。",
+      "nodes": [
+        {
+          "id": "start",
+          "name": "开始",
+          "x": 0,
+          "y": 0,
+          "kind": "start"
+        },
+        {
+          "id": "agent",
+          "name": "Codex 开发",
+          "x": 0,
+          "y": 144,
+          "kind": "agent",
+          "prompt": "核实以下缺陷，先写能复现问题的测试或记录可重复的失败证据，再修复并验证。列明无法复现或未验证的部分。\n\n{{input.requirement}}",
+          "again": "请根据本轮反馈继续修改，重新验证并逐条说明处理结果。\n\n{{feedback}}",
+          "session": "reuse",
+          "from": ""
+        },
+        {
+          "id": "review",
+          "name": "独立审查",
+          "x": 0,
+          "y": 288,
+          "kind": "review",
+          "prompt": "核实复现证据、修复范围和相邻功能回归。缺少关键环境时转人工判断。",
+          "fresh": false,
+          "maxReworks": 3,
+          "threshold": "P1"
+        },
+        {
+          "id": "approval",
+          "name": "人工验收",
+          "x": 0,
+          "y": 432,
+          "kind": "approval",
+          "prompt": "核对修复前后的复现结果，以及尚未验证的部分。"
+        },
+        {
+          "id": "end",
+          "name": "结束",
+          "x": 0,
+          "y": 576,
+          "kind": "end"
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "agent",
+          "port": "next"
+        },
+        {
+          "source": "agent",
+          "target": "review",
+          "port": "next"
+        },
+        {
+          "source": "review",
+          "target": "approval",
+          "port": "pass"
+        },
+        {
+          "source": "approval",
+          "target": "end",
+          "port": "approve"
+        },
+        {
+          "source": "review",
+          "target": "agent",
+          "port": "rework"
+        },
+        {
+          "source": "approval",
+          "target": "agent",
+          "port": "reject"
+        }
+      ]
+    }
+  ]
+}

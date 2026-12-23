@@ -1,0 +1,44 @@
+{
+  "name": "orcaflow",
+  "version": "0.4.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.14"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "package": "node scripts/build.mjs --bundle && node scripts/package.mjs",
+    "build:tapd": "node scripts/build-tapd.mjs",
+    "dispatch": "tsx scripts/dispatch.ts",
+    "types": "node scripts/orca.mjs plugin types . --json",
+    "typecheck": "npm run types && tsc -p tsconfig.json",
+    "test": "tsx --test tests/core/*.test.ts",
+    "test:ui": "npm run build && playwright test",
+    "test:dispatch": "node --test tests/dispatch.integration.mjs",
+    "check:plugin": "node scripts/orca.mjs plugin validate dist --json && node scripts/orca.mjs plugin check dist --json && node scripts/orca.mjs plugin test dist --json",
+    "check": "npm run typecheck && npm test && npm run build && npm run check:plugin",
+    "dev:load": "npm run build && node scripts/orca.mjs plugin dev load dist --json"
+  },
+  "dependencies": {
+    "@dagrejs/dagre": "^3.1.5",
+    "@xyflow/react": "^12.12.1",
+    "diff": "^9.0.0",
+    "lucide-react": "^1.95.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.3",
+    "prettier": "^3.7.0",
+    "tsx": "^4.21.0",
+    "typescript": "^6.0.2"
+  }
+}

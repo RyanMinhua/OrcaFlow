@@ -1,0 +1,59 @@
+.demo-intro,
+.demo-guide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 18px;
+  background: var(--wash);
+  border-bottom: 1px solid var(--line);
+}
+.demo-intro {
+  margin-bottom: 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+  border-radius: 12px;
+}
+.demo-intro > div,
+.demo-guide > div:first-child {
+  flex: 1 1 380px;
+}
+.demo-intro h3,
+.demo-guide strong {
+  color: var(--accent);
+}
+.demo-intro p,
+.demo-guide p {
+  margin-top: 3px;
+  color: var(--ink);
+}
+.demo-guide {
+  flex: none;
+}
+.demo-guide .row {
+  flex-wrap: wrap;
+}
+.gate .changes {
+  margin-bottom: 10px;
+}
+.gate .file-change {
+  margin-top: 4px;
+  padding: 0;
+}
+.gate .file-change button {
+  padding-left: 0;
+}
+@media (max-width: 600px) {
+  .demo-guide,
+  .demo-intro {
+    padding: 10px 12px;
+    font-size: 12px;
+    gap: 6px;
+  }
+  .demo-intro h3 {
+    font-size: 13px;
+  }
+  .demo-guide .row button {
+    padding: 4px 8px;
+  }
+}

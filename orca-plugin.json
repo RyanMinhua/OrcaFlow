@@ -1,0 +1,48 @@
+{
+  "manifestVersion": 2,
+  "id": "flow-studio",
+  "name": "Orca Flow",
+  "version": "0.4.0",
+  "author": { "name": "RyanZhang", "url": "https://github.com/RyanMinhua" },
+  "repository": "https://github.com/RyanMinhua/OrcaFlow",
+  "license": "MIT",
+  "cover": {
+    "path": "docs/demo.png",
+    "alt": "Orca Flow 模拟任务的流程图，独立审查退回一次后进入人工验收，右侧可查看返工差异。"
+  },
+  "description": "用可视化流程编排 Codex 开发、独立审查和自动返工。可先体验模拟任务，再导入或分享带子流程的模板。",
+  "engines": { "orca": ">=1.4.318" },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "bundle/worker.mjs",
+  "capabilities": [
+    { "kind": "workspace:read" },
+    { "kind": "storage:own" },
+    { "kind": "notifications:show" }
+  ],
+  "contributes": {
+    "events": [{ "on": "workspace.changed" }],
+    "statusBarItems": [
+      { "id": "pending", "text": "Orca Flow", "icon": "blocks", "tooltip": "Orca Flow 待处理任务" }
+    ],
+    "panels": [
+      {
+        "id": "flow",
+        "title": "Orca Flow",
+        "entry": "bundle/panel.html",
+        "icon": "blocks",
+        "whenHidden": "keep"
+      }
+    ],
+    "customEditors": [
+      {
+        "id": "studio",
+        "title": "Orca Flow",
+        "extensions": [".orcaflow"],
+        "entry": "bundle/index.html",
+        "frame": "isolated"
+      }
+    ],
+    "newFiles": [{ "id": "studio", "title": "Orca Flow", "extension": ".orcaflow" }]
+  }
+}
