@@ -8,23 +8,25 @@ Orca Flow is a community plugin for the Orca desktop app. Build reusable workflo
 
 [Install](#install) · [Try the demo](#try-the-demo) · [Sharing workflows](#sharing-workflows) · [Development and testing](docs/guide.en.md#development-and-testing)
 
+**0.5.0 development build (unreleased)** — [Delivery reports and pending tasks](docs/guide.en.md#delivery-reports-and-pending-tasks) bring review decisions and recorded test results together. Check the environment before starting a run and preview a Markdown report before sharing it.
+
 ![The demo shows a task ready for acceptance after an independent review caught an empty-list bug and Codex revised the fix.](docs/demo.png)
 
 ## Install
 
 Enable plugins in **Orca desktop 1.4.318 or later**. The demo works without Codex. Real development and review tasks require Git, a local Git worktree managed by Orca and a working Codex Chat configuration. The plugin interface is in Simplified Chinese. This guide includes the labels you will see.
 
-Finish any running tasks before upgrading and keep only one instance enabled. The commands below install [Orca Flow v0.4.0](https://github.com/RyanMinhua/OrcaFlow/releases/tag/v0.4.0) with the runtime files included. You don't need npm.
+Finish any running tasks before upgrading and keep only one instance enabled. The commands below install the [latest tagged release](https://github.com/RyanMinhua/OrcaFlow/releases/latest). To try the 0.5.0 development build, replace `RyanMinhua/OrcaFlow` with `RyanMinhua/OrcaFlow@dev`. Both include the runtime files.
 
 **Windows PowerShell** with the default Orca installation
 
 ```powershell
-& "$env:LOCALAPPDATA\Programs\orca\resources\bin\orca.exe" plugin install RyanMinhua/OrcaFlow@v0.4.0 --json
+& "$env:LOCALAPPDATA\Programs\orca\resources\bin\orca.exe" plugin install RyanMinhua/OrcaFlow --json
 ```
 
-**macOS** uses `orca plugin install RyanMinhua/OrcaFlow@v0.4.0 --json`. **Linux** uses `orca-ide plugin install RyanMinhua/OrcaFlow@v0.4.0 --json`.
+**macOS** uses `orca plugin install RyanMinhua/OrcaFlow --json`. **Linux** uses `orca-ide plugin install RyanMinhua/OrcaFlow --json`.
 
-For a local install, download [OrcaFlow-0.4.0.zip](https://github.com/RyanMinhua/OrcaFlow/releases/download/v0.4.0/OrcaFlow-0.4.0.zip) and the [SHA-256 checksum](https://github.com/RyanMinhua/OrcaFlow/releases/download/v0.4.0/OrcaFlow-0.4.0.zip.sha256). Extract the ZIP, enter the directory containing `orca-plugin.json` and `bundle/`, and replace `RyanMinhua/OrcaFlow@v0.4.0` in the command with `.`.
+For a local install, download the plugin ZIP and matching SHA-256 checksum from [Releases](https://github.com/RyanMinhua/OrcaFlow/releases/latest). Extract it, enter the directory containing `orca-plugin.json` and `bundle/`, and replace `RyanMinhua/OrcaFlow` in the command with `.`.
 
 If Orca returns `approval_required`, check the source, location and permissions before using the exact `--approve` command it provides. This plugin runs a `trusted-worker` with your user account's access. It reads workspace information, stores its own data, shows desktop notifications and invokes local Git and the Orca CLI.
 
@@ -35,8 +37,8 @@ Open **Orca Flow** in Orca's right sidebar. For a full canvas, select **＋ → 
 Select **Workflow templates (流程模板) → Try the demo (体验示例)** and follow the prompts above the canvas.
 
 1. Select **提交初版** and **查看审查结果**. The reviewer finds a P1 issue in the progress calculation for an empty list and requests a revision.
-2. Select **提交返工** and **完成复审**. In the approval panel, select `src/progress.ts` to compare the code before and after the fix.
-3. Send the work back with **退回修改** or approve it with **同意继续**. Select a node and switch between rounds to compare earlier results.
+2. Select **提交返工** and **完成复审**. Open the first review in the delivery report to see the original finding, then select **交付报告** to return. The developer reports testing the fix. The report also tells you that no separate test node ran.
+3. Preview the Markdown report with **导出**. Select `src/progress.ts` to inspect the demo revision. Send it back with **退回修改** or accept with **同意继续**.
 
 The demo uses scripted replies and sample changes. It runs in memory without calling a model, executing commands, modifying your project or saving task history.
 

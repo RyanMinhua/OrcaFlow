@@ -311,7 +311,8 @@ test('legacy path-keyed safe boundary restores paused and a missing send receipt
   }
 })
 
-test('two pending worktrees update the status bar, notifications are deduplicated and can be muted across restart', async () => {
+test('two pending worktrees update the status bar, notifications are deduplicated and can be muted across restart', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
   const events: { key: string; input: unknown }[] = []
   const storage = new Map()
   const gate = Promise.withResolvers<Poll>()
@@ -330,6 +331,7 @@ test('two pending worktrees update the status bar, notifications are deduplicate
   await read(call, id)
   await call('start', { ...start, treeId: 'other' })
   await setImmediate()
+  t.mock.timers.tick(300)
   assert.equal(notices().length, 1)
   assert.match(JSON.stringify(pending()), /1 待处理/)
   assert.equal((await call('library')).runs.length, 2)
@@ -337,7 +339,9 @@ test('two pending worktrees update the status bar, notifications are deduplicate
   gate.resolve({ done: true, output: 'bad report' })
   await setImmediate()
   assert.match(JSON.stringify(pending()), /2 待处理/)
-  assert.equal(notices().length, 3)
+  t.mock.timers.tick(300)
+  assert.equal(notices().length, 2)
+  assert.match(JSON.stringify(notices().at(-1)), /审查转人工 2/)
   await call('notifications', { enabled: false })
   const restored = host(chat, undefined, storage, {}, observed)
   assert.equal((await restored('library')).notifications, false)
@@ -345,10 +349,12 @@ test('two pending worktrees update the status bar, notifications are deduplicate
   await restored('control', { id, revision: run.revision, action: 'approve' })
   await setImmediate()
   assert.match(JSON.stringify(pending()), /1 待处理/)
-  assert.equal(notices().length, 3)
+  t.mock.timers.tick(300)
+  assert.equal(notices().length, 2)
 })
 
-test('corrupt history cannot hide another pending request or silently bypass its worktree lock', async () => {
+test('corrupt history cannot hide another pending request or silently bypass its worktree lock', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
   const storage = new Map<string, unknown>()
   const call = host({ ...chat, poll: () => new Promise(() => {}) }, undefined, storage)
   const { id } = await call('start', start)
@@ -375,6 +381,7 @@ test('corrupt history cannot hide another pending request or silently bypass its
   const active = await read(restored, id)
   assert.equal(active.status, 'pausing')
   assert.equal(active.blocked, '等待授权')
+  t.mock.timers.tick(300)
   assert.equal(events.filter((e) => e === 'notifications.show').length, 1)
   await assert.rejects(restored('start', start), /记录无法恢复/)
   await assert.rejects(restored('start', { ...start, checkedInterrupted: true }), /正在执行/)

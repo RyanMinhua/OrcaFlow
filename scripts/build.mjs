@@ -17,6 +17,8 @@ if (!release) {
   await writeFile('dist/orca-plugin.json', JSON.stringify(manifest, null, 2) + '\n')
   await copyFile('tests/plugin.test.ts', 'dist/plugin.test.ts')
   await copyFile('LICENSE', 'dist/LICENSE')
+  await mkdir('dist/docs', { recursive: true })
+  await copyFile('docs/demo.png', 'dist/docs/demo.png')
 }
 const html = await readFile('src/index.html', 'utf8')
 await writeFile(out + '/panel.html', html.replace('<body>', '<body data-panel>'))
@@ -35,6 +37,8 @@ const outputs = await Promise.all([
   build({
     entryPoints: ['src/ui/index.tsx'],
     outfile: out + '/app.js',
+    // A clean checkout may not have generated Orca's base tsconfig yet.
+    jsx: 'automatic',
     metafile: true,
     bundle: true,
     minify: true,

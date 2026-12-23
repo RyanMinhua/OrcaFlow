@@ -16,6 +16,9 @@ import { createRun, fromCheckpoint, Engine, RunCapacityError, type ExecutionTool
 import { capture, compare } from './changes'
 import { runCommand } from './command'
 import { Notices } from './notices'
+import { attentionFor, notificationKinds } from '../attention'
+
+const noticeSelection = z.array(z.enum(notificationKinds)).min(1).max(notificationKinds.length)
 
 const startInput = z.object({
   treeId: z.string(),
@@ -109,7 +112,7 @@ export function register(
     Array.from(engines.values()).some(
       (e) => e !== except && !e.released && pathKey(e.run.tree.path) === pathKey(tree.path),
     )
-  const notices = new Notices(orca)
+  const notices = new Notices(orca, lifetime)
   let unreadable = 0
   const pending = () => Array.from(engines.values()).filter((e) => needsAttention(e.run)).length
   let flows: Workflow[] = []
@@ -142,7 +145,8 @@ export function register(
       const preset = tapdTemplate()
       if (Buffer.byteLength(JSON.stringify([...flows, preset])) <= 250000) flows.push(preset)
     }
-    notices.enabled = (await orca.storage.get('notifications')) !== false
+    const selection = noticeSelection.safeParse(await orca.storage.get('notificationKinds'))
+    notices.configure((await orca.storage.get('notifications')) !== false, selection.data)
     for (const key of (await orca.storage.keys()).filter((k) => k.startsWith('run.'))) {
       try {
         const value = await orca.storage.get(key)
@@ -216,10 +220,17 @@ export function register(
     )
   })
   orca.panels.handle('catalog', () => tools.catalog())
-  orca.panels.handle('notifications', async ({ enabled }) => {
+  orca.panels.handle('notifications', async (input) => {
     await ready
-    await orca.storage.set('notifications', z.boolean().parse(enabled))
-    notices.enabled = enabled
+    if ('kinds' in input) {
+      const kinds = [...new Set(noticeSelection.parse(input.kinds))]
+      await orca.storage.set('notificationKinds', kinds)
+      notices.configure(notices.enabled, kinds)
+    } else {
+      const enabled = z.boolean().parse(input.enabled)
+      await orca.storage.set('notifications', enabled)
+      notices.configure(enabled)
+    }
     changed('notifications')
     return null
   })
@@ -231,6 +242,7 @@ export function register(
     if (!engine.released) throw Error('任务尚未保存完成，请先处理原任务')
     await orca.storage.delete(keyFor(id))
     engines.delete(id)
+    notices.forget(id)
     storedKeys.delete(id)
     changed(id)
     return null
@@ -241,6 +253,7 @@ export function register(
     return {
       flows,
       notifications: notices.enabled,
+      notificationKinds: notices.kinds,
       unreadable,
       runs: Array.from(engines.values(), ({ run: r }) => ({
         id: r.id,
@@ -251,6 +264,7 @@ export function register(
         createdAt: r.createdAt,
         ...(r.finishedAt ? { finishedAt: r.finishedAt } : {}),
         ...(r.blocked ? { blocked: r.blocked } : {}),
+        ...(needsAttention(r) ? { attention: attentionFor(r) } : {}),
         nodeName: r.flow.nodes.find((n) => n.id === r.current)!.name,
         attempt:
           r.steps.filter((s) => s.nodeId === r.current).length +

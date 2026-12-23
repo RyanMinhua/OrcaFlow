@@ -1,6 +1,6 @@
 # Orca Flow user guide
 
-[简体中文](guide.md) · [Installation and demo](../README.en.md) · [Sharing workflows](../README.en.md#sharing-workflows) · [Workflow editor](#building-a-workflow) · [Triggers](#triggers-and-statistics) · [Recovery](#recovery-and-notifications) · [Safety](#execution-limits-and-safety) · [Development](#development-and-testing)
+[简体中文](guide.md) · [Delivery reports](#delivery-reports-and-pending-tasks) · [Installation and demo](../README.en.md) · [Sharing workflows](../README.en.md#sharing-workflows) · [Workflow editor](#building-a-workflow) · [Triggers](#triggers-and-statistics) · [Recovery](#recovery-and-notifications) · [Safety](#execution-limits-and-safety) · [Development](#development-and-testing)
 
 The plugin interface is in Chinese. This guide includes the labels you will see in Orca. Run the commands in this guide from the repository root. You can use all built-in workflows and run real tasks without the optional TAPD companion.
 
@@ -18,6 +18,25 @@ The plugin interface is in Chinese. This guide includes the labels you will see 
 | Development with sign-off (开发与人工验收) | Adds a decision after independent review. You can accept the result or send it back with feedback. |
 | Independent code review (独立代码审查) | Reviews current uncommitted changes without starting a development session. Blocking issues require your decision. |
 | TAPD work item (TAPD 工单处理) | Starts with read-only analysis. Once you approve the plan, the same session implements and tests the change. A primary reviewer and a regression reviewer work in parallel before final sign-off. The plan, review and sign-off stages can each send work back. |
+
+## Delivery reports and pending tasks
+
+### Before you start
+
+Select a worktree and expand **Preflight (启动前检查)**. The Orca CLI checks the local worktree. Git checks its root directory, branch, HEAD and outstanding changes. Refresh the worktree list if the path or branch has changed. For workflows with explicit model or skill settings, Flow checks the local catalog, including reasoning effort, parallel reviewers and nested workflows. It identifies the source of a reused session. Refreshing also refreshes the catalog. A project skill may work even if it is absent from that list. Catalog warnings are advisory. Preflight never sends a model request or verifies account access or quota.
+
+### Find tasks that need you
+
+Open **Tasks (任务执行) → Needs attention (待处理)**. Tasks are grouped by permission request, follow-up question, review escalation, human decision, final acceptance, error or pause. Select a task to go to the relevant step. A permission request or question opens **Sessions (会话)**, where you can copy the session ID. Check each reviewer's receipt for parallel reviews. Answer questions and grant permissions in the matching Orca Chat. Flow continues tracking the same request.
+
+Open **Notification preferences (通知偏好)** to choose from eight event types. Select **Only when I need to act (仅需介入时)** to mute completion alerts. The desktop notification switch works independently of these choices and the status bar count. Flow groups updates that arrive close together and drops requests resolved before delivery.
+
+### Make a decision and share a report
+
+- **Delivery report (交付报告)** opens when a task needs a decision, finishes or stops. Check what the current step asks you to approve. An intermediate plan approval lets the workflow proceed to the next step.
+- **Codex response (Codex 自述)** shows an excerpt from the latest successful development step. Select it for the full reply. Review rounds show findings, requested revisions and manual decisions separately. Tests and commands show recorded process exits. A zero exit code alone cannot prove test coverage. Look for warnings about missing test steps, changes after a test, truncated output or shortened records. A resumed run counts only newly executed steps.
+- Select a review round, command or decision to revisit that step. Return via **交付报告**. Use Orca’s Git view or the existing per-node **Changes (变更)** tab to inspect code. Add feedback and approve or send the task back if the workflow allows it. Stopping leaves edits in place.
+- Select **Export (导出)** to preview Markdown. The default report includes only generated labels, outcomes and numbers. It omits local paths, session IDs, prompts, command text and logs. You can opt into requirement text, the developer response or review summaries. These may contain sensitive details, so read the preview first. Select **复制 Markdown** to copy, or press Ctrl / Cmd + C if clipboard access is unavailable. Supported windows can save a real report as a `.md` file. Export never posts it to another service.
 
 ## Dispatching tasks from TAPD and other tools
 

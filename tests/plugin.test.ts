@@ -133,6 +133,7 @@ test('a restored approval updates the status bar and posts a private completion 
     host.callsOf('statusBar.update').map((p) => (p as { visible: boolean }).visible),
     [true, false],
   )
+  await new Promise<void>((resolve) => setTimeout(resolve, 350))
   assert.deepEqual(host.callsOf('notifications.show'), [
     { title: 'Orca Flow · 任务已完成', body: 'Demo / main · 验收' },
   ])

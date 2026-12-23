@@ -16,6 +16,8 @@ import {
   Check,
 } from 'lucide-react'
 import { target, isCommand, labels, type FlowNode } from '../flow'
+import { Delivery, CopySession } from './Delivery'
+import { commandResult } from '../delivery'
 import type { ChangeSet, FileChange } from '../changes'
 import { effectiveVerdict, readReport } from '../review'
 import { describe } from '../conditions'
@@ -79,7 +81,11 @@ function ReviewerDetails({
         else if (step.status === 'failed') state = '待重试'
         else if (r.blocked) state = r.blocked
         return (
-          <details className="reviewer" key={r.name} open={tab === '会话'}>
+          <details
+            className="reviewer"
+            key={r.name}
+            open={tab === '会话' && (!!r.blocked || !reviews.some((v) => v.blocked))}
+          >
             <summary>
               {r.name} · {state}
             </summary>
@@ -88,7 +94,7 @@ function ReviewerDetails({
             {tab === '会话' && (
               <>
                 <small>Orca 会话 ID</small>
-                <pre>{r.sessionId ? 'orca_session_id:' + r.sessionId : '尚未创建'}</pre>
+                {r.sessionId ? <CopySession id={r.sessionId} /> : <pre>尚未创建</pre>}
               </>
             )}
             {r.turns.map((t, i) => (
@@ -166,22 +172,59 @@ export function Monitor({
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight
   }, [run.events.length, logs])
-  useEffect(() => {
+  const canReport = status === 'waiting' || finished(status)
+  const reportOpen = canReport && !selected.length
+  const detail = useRef<HTMLElement>(null)
+  function follow() {
+    select([])
     choose(0)
-    showTab(
-      !guide && viewing.kind === 'approval' && status === 'waiting' && viewing.id === current
-        ? '输入'
-        : '输出',
-    )
-  }, [viewing.id])
+    show(true)
+    showTab(run.blocked ? '会话' : '输出')
+    if (detail.current) detail.current.scrollTop = 0
+  }
+  function inspect(record: Execution) {
+    select([record.nodeId])
+    choose(record.attempt)
+    showTab('输出')
+    show(true)
+  }
   useEffect(() => {
-    if (status === 'waiting' || status === 'failed' || run.blocked) {
-      select([])
-      choose(0)
-      show(true)
-      showTab(!guide && status === 'waiting' && node.kind === 'approval' ? '输入' : '输出')
-    }
-  }, [status, run.blocked, node.kind])
+    if (canReport || status === 'failed' || status === 'paused' || run.blocked) follow()
+  }, [status, run.blocked, current])
+  useEffect(() => {
+    // A decision in another frame must not carry this draft into a later gate.
+    type('')
+  }, [current, steps.length])
+  useEffect(() => {
+    if (detail.current) detail.current.scrollTop = 0
+  }, [viewing.id, reportOpen, round])
+  const decision = status === 'waiting' && (
+    <section className="gate">
+      {guide && <Changes demo changes={steps.findLast((s) => s.changes?.files.length)?.changes} />}
+      <label>
+        补充意见
+        <textarea
+          rows={2}
+          placeholder="可选，将发给下一节点"
+          maxLength={4000}
+          value={feedback}
+          onChange={(e) => type(e.target.value)}
+        />
+      </label>
+      <div className="row">
+        {canReject && (
+          <button disabled={busy} onClick={() => void control('reject')}>
+            <RotateCcw />
+            {node.kind === 'review' ? '再返工一次' : '退回修改'}
+          </button>
+        )}
+        <button className="primary" disabled={busy} onClick={() => void control('approve')}>
+          <Check />
+          {node.kind === 'review' ? '人工接受' : '同意继续'}
+        </button>
+      </div>
+    </section>
+  )
   async function control(action: Action) {
     if (busy) return
     setBusy(true)
@@ -216,6 +259,11 @@ export function Monitor({
         <Badge status={status} />
         <Elapsed steps={[{ startedAt: run.createdAt, finishedAt: run.finishedAt }]} />
         <div className="spacer" />
+        {canReport && (
+          <button onClick={follow} aria-pressed={reportOpen && drawer}>
+            交付报告
+          </button>
+        )}
         {!guide &&
           (status === 'running' || (status === 'pausing' && !run.recovering) || status === 'paused') && (
             <button
@@ -241,7 +289,7 @@ export function Monitor({
         </button>
       </header>
       {guide}
-      {((run.gate && (!guide || !drawer || viewing.id !== current || step !== last)) ||
+      {((run.gate && (!reportOpen || !drawer || node.kind === 'review')) ||
         run.error ||
         run.blocked ||
         error ||
@@ -271,17 +319,8 @@ export function Monitor({
               {run.gate ? '恢复确认' : retryRead ? '重新读取' : '重试节点'}
             </button>
           )}
-          {status === 'waiting' && (
-            <button
-              onClick={() => {
-                show(true)
-                select([])
-                choose(0)
-              }}
-            >
-              处理
-            </button>
-          )}
+          {run.blocked && <button onClick={follow}>定位会话</button>}
+          {status === 'waiting' && <button onClick={follow}>处理</button>}
         </div>
       )}
       <div className="workspace">
@@ -291,30 +330,44 @@ export function Monitor({
           selected={selected.length ? selected : [current]}
           select={(fn) => {
             select(fn)
-            if (Array.isArray(fn) && fn.length) show(true)
+            if (Array.isArray(fn) && fn.length) {
+              choose(0)
+              showTab('输出')
+              show(true)
+            }
           }}
         />
-        <aside className={'inspector scroll ' + (drawer ? 'visible' : '')}>
+        <aside ref={detail} className={'inspector scroll ' + (drawer ? 'visible' : '')}>
           <header>
             <ListTree size={16} />
-            <h4>{viewing.name}</h4>
+            <h4>{reportOpen ? '交付报告' : viewing.name}</h4>
+            {reportOpen && (
+              <button
+                className="quiet"
+                onClick={() => {
+                  select([current])
+                  choose(0)
+                  showTab(status === 'waiting' && node.kind === 'approval' ? '输入' : '输出')
+                }}
+              >
+                查看节点
+              </button>
+            )}
             <div className="spacer" />
             <button className="icon compact" title="关闭详情" onClick={() => show(false)}>
               <X />
             </button>
           </header>
           {viewing.id !== current && (
-            <button
-              className="quiet"
-              onClick={() => {
-                select([])
-                choose(0)
-              }}
-            >
+            <button className="quiet" onClick={follow}>
               跟随当前节点
             </button>
           )}
-          {step ? (
+          {reportOpen ? (
+            <Delivery run={run} demo={!!guide} inspect={inspect}>
+              {decision}
+            </Delivery>
+          ) : step ? (
             <>
               <div className="row">
                 <Badge status={step.status} />
@@ -332,44 +385,10 @@ export function Monitor({
                   ))}
                 </select>
               </div>
-              {status === 'waiting' && viewing.id === current && step === last && (
-                <section className="gate">
-                  {guide && (
-                    <Changes demo changes={steps.findLast((s) => s.changes?.files.length)?.changes} />
-                  )}
-                  <label>
-                    补充意见
-                    <textarea
-                      rows={3}
-                      placeholder="可选，将发给下一节点"
-                      maxLength={4000}
-                      value={feedback}
-                      onChange={(e) => type(e.target.value)}
-                    />
-                  </label>
-                  <div className="row">
-                    {canReject && (
-                      <button disabled={busy} onClick={() => void control('reject')}>
-                        <RotateCcw />
-                        {node.kind === 'review' ? '再返工一次' : '退回修改'}
-                      </button>
-                    )}
-                    <button className="primary" disabled={busy} onClick={() => void control('approve')}>
-                      <Check />
-                      {node.kind === 'review' ? '人工接受' : '同意继续'}
-                    </button>
-                  </div>
-                </section>
-              )}
+              {viewing.id === current && step === last && decision}
               {step.command && (
                 <small className={step.command.code !== 0 ? 'attention' : 'clean'}>
-                  {step.command.timedOut
-                    ? '命令超时'
-                    : step.command.aborted
-                      ? '命令已终止'
-                      : step.command.code == null
-                        ? '进程异常结束'
-                        : '退出码 ' + step.command.code}
+                  {commandResult(step.command)}
                   {step.command.truncated && ' · 输出已截断'}
                 </small>
               )}
@@ -398,12 +417,15 @@ export function Monitor({
                 <Configuration node={viewing} run={run} />
               ) : tab === '会话' ? (
                 <div className="session">
+                  {run.blocked && step === last && (
+                    <p className="notice">请在对应的 Orca Chat 中处理。可复制 ID 核对原会话。</p>
+                  )}
                   {step.reviewers ? (
                     <ReviewerDetails step={step} node={viewing} tab={tab} />
                   ) : (
                     <>
                       <small>Orca 会话 ID</small>
-                      <pre>{step.sessionId ? 'orca_session_id:' + step.sessionId : '无独立会话'}</pre>
+                      {step.sessionId ? <CopySession id={step.sessionId} /> : <pre>无独立会话</pre>}
                       {step.turns.map(
                         (t, i) =>
                           t.requestId && (

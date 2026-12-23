@@ -8,23 +8,25 @@ Orca Flow 是 Orca 桌面端的社区插件。把反复使用的开发、测试�
 
 [安装](#安装) · [体验示例](#体验示例) · [分享流程](#分享流程) · [使用手册](docs/guide.md) · [开发与测试](docs/guide.md#开发与测试)
 
+**0.5.0 开发版（尚未发布）** 新增[交付报告与待处理中心](docs/guide.md#交付报告与待处理中心)。启动前核对环境，验收时区分开发回复、审查结论和实际测试记录，按需复制 Markdown。
+
 ![模拟体验中，独立审查发现空列表问题，开发返工一次后进入人工验收](docs/demo.png)
 
 ## 安装
 
 需要 **Orca 桌面端 1.4.318 或更高版本**，在设置中启用插件。体验示例无需配置 Codex。运行真实开发或审查任务还需要 Git、Orca 管理的本地 Git 工作树和可用的 Codex Chat。
 
-已有旧版时，先结束运行中的任务，避免同时启用多个实例。以下命令从 GitHub 安装 [v0.4.0](https://github.com/RyanMinhua/OrcaFlow/releases/tag/v0.4.0)，无需安装 npm 依赖。
+已有旧版时，先结束运行中的任务，避免同时启用多个实例。以下命令安装 GitHub [最新正式版](https://github.com/RyanMinhua/OrcaFlow/releases/latest)，无需安装 npm 依赖。要试用 0.5.0 开发版，请将命令中的 `RyanMinhua/OrcaFlow` 换成 `RyanMinhua/OrcaFlow@dev`。
 
 **Windows PowerShell**（标准安装路径）
 
 ```powershell
-& "$env:LOCALAPPDATA\Programs\orca\resources\bin\orca.exe" plugin install RyanMinhua/OrcaFlow@v0.4.0 --json
+& "$env:LOCALAPPDATA\Programs\orca\resources\bin\orca.exe" plugin install RyanMinhua/OrcaFlow --json
 ```
 
-**macOS** 使用 `orca plugin install RyanMinhua/OrcaFlow@v0.4.0 --json`。**Linux** 使用 `orca-ide plugin install RyanMinhua/OrcaFlow@v0.4.0 --json`。
+**macOS** 使用 `orca plugin install RyanMinhua/OrcaFlow --json`。**Linux** 使用 `orca-ide plugin install RyanMinhua/OrcaFlow --json`。
 
-也可以下载 [OrcaFlow-0.4.0.zip](https://github.com/RyanMinhua/OrcaFlow/releases/download/v0.4.0/OrcaFlow-0.4.0.zip) 和 [SHA-256 校验文件](https://github.com/RyanMinhua/OrcaFlow/releases/download/v0.4.0/OrcaFlow-0.4.0.zip.sha256)。解压后进入含有 `orca-plugin.json` 和 `bundle/` 的目录，把上面命令中的 `RyanMinhua/OrcaFlow@v0.4.0` 换成 `.` 即可从本地安装。
+也可以在[发布页](https://github.com/RyanMinhua/OrcaFlow/releases/latest)下载 `OrcaFlow-版本号.zip` 和对应的 `.sha256` 校验文件。解压后进入含有 `orca-plugin.json` 和 `bundle/` 的目录，把上面命令中的 `RyanMinhua/OrcaFlow` 换成 `.` 即可从本地安装。
 
 出现 `approval_required` 时，核对来源、目录和权限，再按 Orca 返回的本次 `--approve` 命令确认。插件使用 `trusted-worker`，以当前用户权限运行，可读取工作区、保存插件数据、发送桌面通知，并调用本机 Git 和 Orca CLI。
 
@@ -35,14 +37,14 @@ Orca Flow 是 Orca 桌面端的社区插件。把反复使用的开发、测试�
 打开 **流程模板 → 体验示例**。跟着画布上方的提示推进任务，观察一次自动返工。
 
 1. 点 **提交初版 → 查看审查结果**。独立审查发现进度计算遗漏了空列表，标记 P1 并退回开发。
-2. 点 **提交返工 → 完成复审**。在人工验收区点 `src/progress.ts`，对比修复前后的代码。
-3. 选择 **退回修改**，或点 **同意继续** 完成验收。点选历史节点并切换轮次，可以回看不同版本。
+2. 点 **提交返工 → 完成复审**。在交付报告中查看两轮审查。点第一轮回看 P1，再点 **交付报告** 返回。开发回复称已补测，报告会提醒你本次没有独立测试节点记录。
+3. 可以点 **导出** 预览 Markdown，再点 `src/progress.ts` 查看示例里的返工差异。选择 **退回修改**，或点 **同意继续** 完成验收。点选历史节点并切换轮次，可以回看不同版本。
 
 示例使用预设回复和差异，所有步骤在内存中运行。它不会请求模型、执行命令、修改项目或写入任务历史。
 
 ## 第一次真实运行
 
-选择 **开发与人工验收 → 执行**，确认目录、分支和已有修改，输入一项可验证的小需求，例如「当任务列表为空时，进度显示 0%。补充空列表和正常进度两个测试」。点 **开始执行** 后会使用真实 Codex 会话。需要 Codex 授权或追问时，到对应的 Orca Chat 处理。
+选择 **开发与人工验收 → 执行**，确认目录、分支和已有修改，输入一项可验证的小需求，例如「当任务列表为空时，进度显示 0%。补充空列表和正常进度两个测试」。点 **开始执行** 后会使用真实 Codex 会话。在 **任务执行 → 待处理** 中查看等待原因。需要 Codex 授权或追问时，到对应的 Orca Chat 处理。
 
 内置 **快速开发** 会在审查通过后直接结束。**独立代码审查** 用于检查当前修改。**TAPD 工单处理** 会在实施前先让你确认方案，外部派单接入方式见[使用手册](docs/guide.md#从-tapd-或其他工具发派)。
 

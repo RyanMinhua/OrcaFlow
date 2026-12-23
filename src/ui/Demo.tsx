@@ -63,7 +63,8 @@ function hint(run: Run) {
   const step = run.steps.at(-1)
   if (run.status === 'completed')
     return '验收完成。回到流程模板，选择「开发与人工验收」即可处理真实任务。'
-  if (run.status === 'waiting') return '复审通过。点文件名查看返工差异，再选择同意或退回。'
+  if (run.status === 'waiting')
+    return '查看交付报告。复审已通过，但“补测”只是开发回复，没有独立测试记录。核对后可退回或同意。'
   if (run.current === 'review')
     return step?.attempt === 1
       ? '初版只处理了取整。独立审查会发现空列表仍显示 NaN%，并要求返工。'

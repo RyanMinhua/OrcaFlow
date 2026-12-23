@@ -1,0 +1,20 @@
+.preflight {
+  padding: 8px 10px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.preflight summary {
+  font-weight: 600;
+}
+.preflight > div {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.preflight strong {
+  margin-right: 8px;
+}

@@ -92,6 +92,30 @@ async function drag(page: Page, from: Locator, to: Locator | { x: number; y: num
 }
 test.afterEach(() => expect(errors).toEqual([]))
 
+test('a blocked run opens the original Chat details from the pending list', async ({ page }) => {
+  const pending = Promise.withResolvers<Poll>()
+  await open(page, [
+    Promise.resolve({ done: false, blocked: '等待 Orca 会话授权' }),
+    pending.promise,
+    pass,
+  ])
+  await button(page, '新建任务').click()
+  await page.getByLabel('任务需求').fill('等待授权的任务')
+  await button(page, '开始执行').click()
+  await expect(button(page, '复制会话 ID')).toBeVisible()
+  const address = await page.locator('.session pre').first().innerText()
+  expect(address).toMatch(/^orca_session_id:/)
+  await page.getByTitle('返回任务').click()
+  await button(page, '待处理 1').click()
+  await expect(page.locator('.attention-heading')).toContainText('等待会话授权')
+  await page.locator('.record').click()
+  await expect(page.locator('.session pre').first()).toHaveText(address)
+  await button(page, '复制会话 ID').click()
+  await expect(page.locator('.session [role="status"]')).toContainText(/复制/)
+  pending.resolve({ done: true, output: '完成' })
+  await expect(page.locator('.delivery')).toContainText('流程已完成')
+})
+
 test('choose and persist model, effort and Skills, inspect historical tasks and change notification preferences', async ({
   page,
 }) => {
@@ -110,6 +134,8 @@ test('choose and persist model, effort and Skills, inspect historical tasks and 
   await page.getByTitle('返回模板').click()
   for (const title of ['第一个需求', '第二个需求']) {
     await button(page, '新建任务').click()
+    await page.locator('.preflight summary').click()
+    await expect(page.locator('.preflight')).toContainText('demo-codex · high · $tdd')
     await page.getByLabel('任务需求').fill(title)
     await button(page, '开始执行').click()
     await expect(page.locator('.top .badge')).toHaveText('已完成')
@@ -117,6 +143,13 @@ test('choose and persist model, effort and Skills, inspect historical tasks and 
   }
   await button(page, '已完成 2').click()
   await expect(page.locator('.record')).toHaveCount(2)
+  await button(page, '通知偏好').click()
+  await button(page, '仅需介入时').click()
+  await expect(page.getByLabel('任务已完成')).not.toBeChecked()
+  await button(page, '保存偏好').click()
+  await button(page, '通知偏好').click()
+  await expect(page.getByLabel('任务已完成')).not.toBeChecked()
+  await page.keyboard.press('Escape')
   await page.getByTitle('关闭桌面通知').click()
   await expect(page.getByTitle('开启桌面通知')).toBeVisible()
   await page.getByPlaceholder('搜索任务、流程或工作区').fill('第一个')
@@ -206,6 +239,7 @@ test('configure a test and decision, require consent, inspect a failed exit and 
   await button(page, '开始执行').click()
   await expect(button(page, '同意继续')).toBeVisible()
   await expect(page.getByRole('log')).toContainText('选择「否则」')
+  await expect(page.locator('.delivery')).toContainText('退出码 1')
   await box(page, 'test').click()
   await expect(page.locator('.inspector .badge')).toHaveText('未通过')
   await expect(page.locator('.inspector')).toContainText('退出码 1')
@@ -223,6 +257,7 @@ test('configure a test and decision, require consent, inspect a failed exit and 
   await page.locator('.record').click()
   await button(page, '同意继续').click()
   await expect(page.locator('.top .badge')).toHaveText('已完成')
+  await page.getByTitle('关闭详情').click()
   await box(page, 'decision').click()
   await button(page, '从此节点继续').click()
   await page.getByRole('checkbox').check()
@@ -281,7 +316,7 @@ test('run, rework, inspect rounds, confirm and see final state', async ({ page }
     .filter({ hasText: '开发与人工验收' })
     .getByText('执行', { exact: true })
     .click()
-  await expect(page.locator('summary')).toContainText('1 项变更')
+  await expect(page.locator('summary').filter({ hasText: '启动前有' })).toContainText('1 项变更')
   await page.getByLabel('任务需求').fill('修复算式')
   await page.screenshot({ path: '.orca/launch.png' })
   await button(page, '开始执行').click()
@@ -303,6 +338,23 @@ test('run, rework, inspect rounds, confirm and see final state', async ({ page }
   await button(page, '同意继续').click()
   await expect(page.locator('.top .badge')).toHaveText('已完成')
   await expect(page.getByRole('log')).toContainText('任务已完成')
+  await page.evaluate(() => {
+    Object.assign(window.orca, {
+      files: {
+        saveAs: async ({ data, suggestedName }: { data: string; suggestedName: string }) => {
+          document.body.dataset.report = data
+          document.body.dataset.name = suggestedName
+          return { status: 'saved' }
+        },
+      },
+    })
+  })
+  await page.getByTitle('导出交付报告').click()
+  const text = await page.getByLabel('Markdown 预览').inputValue()
+  expect(text).not.toMatch(/修复算式|初版|验收通过/)
+  await button(page, '保存 .md').click()
+  await expect(page.locator('body')).toHaveAttribute('data-report', text)
+  await expect(page.locator('body')).toHaveAttribute('data-name', 'OrcaFlow-report.md')
 })
 test('node inspector stacks full-width fields below its header in the sidebar', async ({ page }) => {
   await page.setViewportSize({ width: 533, height: 932 })
@@ -398,8 +450,10 @@ test('an external TAPD work item opens a populated sidebar draft without executi
     await expect(page.getByRole('log')).toContainText('汇总 2 份审查结果')
     await expect(page.getByRole('log')).toContainText('自动返工 1/3 · 1 个问题')
     await expect(page.getByRole('log')).toContainText('人工验收')
+    await expect(page.locator('.delivery')).toContainText('回归检查 · 通过')
     await button(page, '同意继续').click()
     await expect(page.locator('.top .badge')).toHaveText('已完成')
+    await page.getByTitle('关闭详情').click()
     await box(page, 'review').click()
     await expect(page.locator('.reviewers')).toContainText('回归检查')
     await expect(page.locator('.inspector')).toContainText('汇总结果')
@@ -573,7 +627,20 @@ test('guided example goes through rework, diff, rejection and replay without liv
   await button(page, '完成复审').click()
   await expect(button(page, '同意继续')).toBeVisible()
   await expect(page.locator('.review-result')).toContainText('1/4 返回 25%')
+  await expect(page.locator('.delivery')).toContainText('自动返工 1 次')
+  await expect(page.locator('.delivery')).toContainText('本次没有测试节点的执行记录')
   await page.screenshot({ path: '.orca/demo.png' })
+  await page.getByTitle('导出交付报告').click()
+  await expect(page.getByLabel('Markdown 预览')).not.toHaveValue(/NaN|补测|progress|1\/4/)
+  await page.getByLabel('开发回复').check()
+  await expect(page.getByLabel('Markdown 预览')).toHaveValue(/补测/)
+  await button(page, '复制 Markdown').click()
+  await expect(page.getByRole('dialog').getByRole('status')).toContainText(/已复制|已选中/)
+  await page.keyboard.press('Escape')
+  await page.locator('.delivery-review button').last().click()
+  await expect(page.getByLabel('节点轮次')).toHaveValue('1')
+  await expect(page.locator('.review-result')).toContainText('总数为零')
+  await button(page, '交付报告').click()
   await page.locator('.file-change button').click()
   await expect(page.getByRole('dialog')).toContainText('+  return total === 0')
   await page.keyboard.press('Escape')
@@ -584,6 +651,7 @@ test('guided example goes through rework, diff, rejection and replay without liv
   await button(page, '同意继续').click()
   await expect(page.locator('.top .badge')).toHaveText('已完成')
   await expect(button(page, '从此节点继续')).toHaveCount(0)
+  await expect(page.locator('.delivery')).toContainText('人工退回 1 次')
   await button(page, '再体验一次').click()
   await expect(button(page, '提交初版')).toBeVisible()
   await button(page, '退出示例').click()
@@ -624,13 +692,11 @@ test('save dialog exports a standalone file and import creates a new copy after 
   await button(page, '取消').click()
   expect(await call('library')).toEqual(before)
   await button(page, '导入流程').click()
-  await page
-    .locator('input[type="file"]')
-    .setInputFiles({
-      name: saved!.suggestedName,
-      mimeType: 'application/json',
-      buffer: Buffer.from(saved!.data),
-    })
+  await page.locator('input[type="file"]').setInputFiles({
+    name: saved!.suggestedName,
+    mimeType: 'application/json',
+    buffer: Buffer.from(saved!.data),
+  })
   await button(page, '确认导入').click()
   await expect(page.locator('.title')).toHaveValue('快速开发（导入）')
   await page.getByTitle('返回模板').click()

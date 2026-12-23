@@ -5,6 +5,7 @@ import {
   CalendarClock,
   Bell,
   BellOff,
+  SlidersHorizontal,
   Copy,
   GitBranch,
   History,
@@ -26,6 +27,8 @@ import { Triggers } from './Triggers'
 import type { TransferRequest } from './Transfer'
 import { finished, needsAttention, type Library, type Summary } from '../protocol'
 import { Badge, Brand, Dialog, Elapsed, icons, message } from './common'
+import { notificationKinds, notificationTitles, type NotificationKind } from '../attention'
+import './attention.css'
 
 function Diagram({ flow }: { flow: Workflow }) {
   const nodes: FlowNode[] = []
@@ -257,10 +260,21 @@ export function Home({
   )
 }
 
+const actions = {
+  permission: '查看会话',
+  question: '查看追问',
+  review: '核对审查',
+  approval: '去确认',
+  acceptance: '去验收',
+  failed: '处理异常',
+  paused: '查看进度',
+}
+
 function RunList({ data, open, refresh }: Pick<Props, 'data' | 'open' | 'refresh'>) {
   const [filter, setFilter] = useState('全部')
   const [query, search] = useState('')
   const [deleting, ask] = useState<Summary>()
+  const [selection, edit] = useState<NotificationKind[]>()
   const [error, fail] = useState('')
   const [busy, setBusy] = useState(false)
   const groups = [
@@ -273,17 +287,37 @@ function RunList({ data, open, refresh }: Pick<Props, 'data' | 'open' | 'refresh
   const rows = groups
     .find(([key]) => key === filter)![1]
     .filter((r) =>
-      [r.title, r.flowName, r.workspace, r.nodeName]
+      [
+        r.title,
+        r.flowName,
+        r.workspace,
+        r.nodeName,
+        r.attention?.reason,
+        r.attention && notificationTitles[r.attention.kind],
+      ]
         .join(' ')
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
     )
-  async function change(remove?: Summary) {
+  const sections =
+    filter === '待处理' && rows.every((r) => r.attention)
+      ? notificationKinds
+          .map((kind) => ({
+            title: notificationTitles[kind],
+            items: rows.filter((r) => r.attention?.kind === kind),
+          }))
+          .filter((s) => s.items.length)
+      : [{ title: '', items: rows }]
+  async function change(action?: Summary | 'preferences') {
     if (busy) return
     fail('')
     setBusy(true)
     try {
-      if (remove) await orca.plugin.request('removeRun', { id: remove.id })
+      if (action === 'preferences') {
+        if (!selection) return
+        await orca.plugin.request('notifications', { kinds: selection })
+        edit(undefined)
+      } else if (action) await orca.plugin.request('removeRun', { id: action.id })
       else await orca.plugin.request('notifications', { enabled: !data.notifications })
       refresh()
     } catch (e) {
@@ -298,7 +332,7 @@ function RunList({ data, open, refresh }: Pick<Props, 'data' | 'open' | 'refresh
       {data.unreadable > 0 && (
         <p className="notice">有 {data.unreadable} 条记录无法读取，已保留原数据。详情见插件日志。</p>
       )}
-      <div className="row searchrow">
+      <div className="row searchrow run-tools">
         <label className="search">
           <Search size={16} />
           <input
@@ -315,6 +349,18 @@ function RunList({ data, open, refresh }: Pick<Props, 'data' | 'open' | 'refresh
         >
           {data.notifications ? <Bell /> : <BellOff />}桌面通知{data.notifications ? '开' : '关'}
         </button>
+        <button
+          title="通知偏好"
+          aria-label="通知偏好"
+          className="icon"
+          disabled={busy}
+          onClick={() => {
+            fail('')
+            edit(data.notificationKinds ?? [...notificationKinds])
+          }}
+        >
+          <SlidersHorizontal />
+        </button>
       </div>
       <div className="run-filters">
         {groups.map(([key, list]) => (
@@ -328,42 +374,126 @@ function RunList({ data, open, refresh }: Pick<Props, 'data' | 'open' | 'refresh
           </button>
         ))}
       </div>
-      {error && (
+      {error && !selection && (
         <div className="notice" role="alert">
           {error}
         </div>
       )}
-      {rows.map((r) => (
-        <div className="record-wrap" key={r.id}>
-          <button className="record" onClick={() => open(r.id)}>
-            <div className="stack">
-              <strong>{r.title}</strong>
-              <small>
-                {r.workspace} · {r.flowName}
-              </small>
-              <small>
-                {r.nodeName} · 第 {r.attempt} 轮 · {new Date(r.createdAt).toLocaleString()}
-              </small>
-              {r.blocked && <small className="attention">{r.blocked}</small>}
-            </div>
-            <div className="record-meta">
-              <Badge status={r.status} />
-              <Elapsed steps={[{ startedAt: r.createdAt, finishedAt: r.finishedAt }]} />
-            </div>
-            <ArrowRight />
-          </button>
-          {finished(r.status) && (
-            <button className="icon danger-text" title="删除任务记录" onClick={() => ask(r)}>
-              <Trash2 />
-            </button>
+      {sections.map(({ title, items }) => (
+        <section key={title}>
+          {title && (
+            <h4 className="attention-heading">
+              {title} <small>{items.length}</small>
+            </h4>
           )}
-        </div>
+          {items.map((r) => (
+            <div className="record-wrap" key={r.id}>
+              <button className="record" onClick={() => open(r.id)}>
+                <div className="stack">
+                  <strong>{r.title}</strong>
+                  <small>
+                    {r.workspace} · {r.flowName}
+                  </small>
+                  <small>
+                    {r.nodeName} · 第 {r.attempt} 轮 · {new Date(r.createdAt).toLocaleString()}
+                  </small>
+                  {r.attention ? (
+                    <small className="attention run-reason">{r.attention.reason}</small>
+                  ) : (
+                    r.blocked && <small className="attention">{r.blocked}</small>
+                  )}
+                </div>
+                <div className="record-meta">
+                  <Badge status={r.status} />
+                  <Elapsed steps={[{ startedAt: r.createdAt, finishedAt: r.finishedAt }]} />
+                </div>
+                {r.attention ? (
+                  <span className="run-action">
+                    {actions[r.attention.kind]} <ArrowRight size={13} />
+                  </span>
+                ) : (
+                  <ArrowRight />
+                )}
+              </button>
+              {finished(r.status) && (
+                <button className="icon danger-text" title="删除任务记录" onClick={() => ask(r)}>
+                  <Trash2 />
+                </button>
+              )}
+            </div>
+          ))}
+        </section>
       ))}
       {!rows.length && (
         <div className="empty">
           <History />
           {data.runs.length ? '没有匹配的任务' : '暂无任务，选择流程后即可开始执行。'}
         </div>
+      )}
+      {selection && (
+        <Dialog
+          title="通知偏好"
+          busy={busy}
+          onClose={() => {
+            edit(undefined)
+            fail('')
+          }}
+        >
+          <p>选择需要桌面提醒的事件。关闭通知后，状态栏仍会显示待处理数量。</p>
+          {!data.notifications && <small>桌面通知已关闭。重新开启后将使用这些偏好。</small>}
+          <div className="run-filters">
+            <button disabled={busy} onClick={() => edit([...notificationKinds])}>
+              全部通知
+            </button>
+            <button
+              disabled={busy}
+              onClick={() => edit(notificationKinds.filter((k) => k !== 'completed'))}
+            >
+              仅需介入时
+            </button>
+          </div>
+          <div className="notice-selection">
+            {notificationKinds.map((kind) => (
+              <label className="consent" key={kind}>
+                <input
+                  type="checkbox"
+                  disabled={busy}
+                  checked={selection.includes(kind)}
+                  onChange={(e) =>
+                    edit(e.target.checked ? [...selection, kind] : selection.filter((k) => k !== kind))
+                  }
+                />
+                {notificationTitles[kind]}
+              </label>
+            ))}
+          </div>
+          {!selection.length && (
+            <small className="attention">请至少选择一项。要全部静音，可关闭桌面通知。</small>
+          )}
+          {error && (
+            <div role="alert" className="notice">
+              {error}
+            </div>
+          )}
+          <footer>
+            <button
+              disabled={busy}
+              onClick={() => {
+                edit(undefined)
+                fail('')
+              }}
+            >
+              取消
+            </button>
+            <button
+              className="primary"
+              disabled={busy || !selection.length}
+              onClick={() => void change('preferences')}
+            >
+              保存偏好
+            </button>
+          </footer>
+        </Dialog>
       )}
       {deleting && (
         <Dialog title="删除任务记录？" onClose={() => ask(undefined)} busy={busy}>

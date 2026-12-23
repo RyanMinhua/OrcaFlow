@@ -5,6 +5,7 @@ import { compileFlow } from '../subflows'
 import { matchWorkspace, type TaskDraft } from '../dispatch'
 import { triggerError, type TriggerSpec } from '../triggers'
 import { TriggerFields } from './Triggers'
+import { Preflight } from './Preflight'
 import { finished, type Run, type Worktree, type Baseline, type Summary } from '../protocol'
 import { Dialog, message } from './common'
 
@@ -285,6 +286,7 @@ export function Launch({
             </select>
           </label>
           {flow && <small>{flow.description}</small>}
+          {graph && <Preflight key={refresh} flow={graph} baseline={baseline} />}
           <label>
             任务需求
             <textarea

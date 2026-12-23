@@ -3,6 +3,7 @@ import type { ChangeSet } from './changes'
 import type { StatisticsData } from './statistics'
 import type { TriggerSpec, TriggerRecord, TriggerControl } from './triggers'
 import type { TaskDraft } from './dispatch'
+import type { Attention, NotificationKind } from './attention'
 
 export type Catalog = {
   skills: { name: string; description: string }[]
@@ -85,6 +86,7 @@ export type Summary = Pick<
   flowName: string
   nodeName: string
   attempt: number
+  attention?: Attention
 }
 export function needsAttention(r: Pick<Summary, 'status' | 'blocked'>) {
   return !!r.blocked || r.status === 'waiting' || r.status === 'failed' || r.status === 'paused'
@@ -102,7 +104,13 @@ export type Start = {
   checkedInterrupted?: boolean
   checkpoint?: { id: string; revision: number; index: number }
 }
-export type Library = { flows: Workflow[]; runs: Summary[]; notifications: boolean; unreadable: number }
+export type Library = {
+  flows: Workflow[]
+  runs: Summary[]
+  notifications: boolean
+  notificationKinds?: NotificationKind[]
+  unreadable: number
+}
 
 declare module 'orca' {
   interface PluginRequests {
@@ -113,7 +121,7 @@ declare module 'orca' {
     triggerControl: { input: TriggerControl; output: null }
     createTrigger: { input: Start & { spec: TriggerSpec; authorized: boolean }; output: TriggerRecord }
     catalog: { output: Catalog }
-    notifications: { input: { enabled: boolean }; output: null }
+    notifications: { input: { enabled: boolean } | { kinds: NotificationKind[] }; output: null }
     removeRun: { input: { id: string }; output: null }
     worktrees: { output: { trees: Worktree[]; active?: string; truncated: boolean } }
     preview: { input: { treeId: string }; output: Baseline }

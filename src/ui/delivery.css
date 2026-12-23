@@ -1,0 +1,137 @@
+.delivery {
+  overflow-wrap: anywhere;
+  display: grid;
+  gap: 12px;
+  font-size: 13px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.delivery-head,
+.delivery h4,
+.delivery .evidence {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.delivery-head {
+  justify-content: space-between;
+  background: var(--wash);
+  padding: 11px 12px;
+  border-radius: 9px;
+}
+.delivery-head strong,
+.delivery .clean {
+  color: var(--accent);
+}
+.delivery-head button {
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.delivery > section:not(.gate) {
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+}
+.delivery .evidence {
+  width: 100%;
+  padding: 4px 0;
+  text-align: left;
+  white-space: normal;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.delivery .evidence > :first-child {
+  margin-right: auto;
+}
+.delivery .evidence b {
+  flex: none;
+}
+.delivery h4 > small {
+  margin-left: auto;
+  font-weight: 400;
+}
+.delivery p {
+  white-space: pre-wrap;
+  user-select: text;
+}
+.delivery-question p,
+.response-excerpt {
+  color: var(--ink);
+  max-height: 9em;
+  overflow: auto;
+}
+.delivery-question p {
+  margin-top: 4px;
+  max-height: 16em;
+}
+.delivery .review-result p {
+  margin: 2px 0;
+  line-height: 1.55;
+}
+.delivery-review + .delivery-review {
+  margin-top: 5px;
+}
+.delivery-notes {
+  border-left: 3px solid var(--orange);
+  padding-left: 9px;
+}
+.delivery-notes small {
+  color: var(--ink);
+}
+.delivery .gate textarea {
+  min-height: 48px;
+}
+.report-export fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 12px 0;
+}
+.report-export fieldset label.consent {
+  margin: 0;
+  font-size: 12px;
+}
+.report-export textarea {
+  font: 12px/1.6 var(--orca-font-mono, monospace);
+  max-height: 35vh;
+}
+.delivery dialog footer {
+  flex-wrap: wrap;
+}
+.delivery dialog footer button {
+  padding: 6px 9px;
+}
+.delivery .gate {
+  display: contents;
+}
+.delivery .gate .row {
+  position: sticky;
+  bottom: -1px;
+  margin: 0;
+  padding: 8px 0 2px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 14px var(--surface);
+}
+.delivery .gate .row button {
+  flex: 1;
+}
+.delivery .gate label {
+  scroll-margin-bottom: 54px;
+}
+.delivery .changes .file-change {
+  padding: 0;
+  margin-top: 3px;
+  border: none;
+}
+.delivery .changes > strong {
+  color: var(--ink);
+  font-size: 12px;
+}
+.delivery .changes {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.session pre {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

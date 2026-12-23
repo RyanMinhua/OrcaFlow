@@ -22761,22 +22761,89 @@ async function runCommand(cwd, command2, timeoutSeconds, signal) {
   });
 }
 
-// src/worker/notices.ts
-function notice(run) {
-  if (run.status === "failed") return "\u6267\u884C\u5F02\u5E38";
-  if (run.status === "completed") return "\u4EFB\u52A1\u5DF2\u5B8C\u6210";
-  if (run.status === "waiting") return "\u7B49\u5F85\u4EBA\u5DE5\u786E\u8BA4";
-  if (run.status === "paused") return "\u4EFB\u52A1\u5DF2\u6682\u505C";
-  if (run.blocked && ["running", "pausing", "stopping"].includes(run.status)) return run.blocked;
+// src/attention.ts
+var notificationKinds = [
+  "permission",
+  "question",
+  "review",
+  "approval",
+  "acceptance",
+  "failed",
+  "paused",
+  "completed"
+];
+var notificationTitles = {
+  permission: "\u7B49\u5F85\u4F1A\u8BDD\u6388\u6743",
+  question: "\u7B49\u5F85\u56DE\u7B54\u8FFD\u95EE",
+  review: "\u5BA1\u67E5\u8F6C\u4EBA\u5DE5",
+  approval: "\u7B49\u5F85\u4EBA\u5DE5\u786E\u8BA4",
+  acceptance: "\u7B49\u5F85\u9A8C\u6536",
+  failed: "\u6267\u884C\u5F02\u5E38",
+  paused: "\u4EFB\u52A1\u5DF2\u6682\u505C",
+  completed: "\u4EFB\u52A1\u5DF2\u5B8C\u6210"
+};
+function attentionFor(run) {
+  if (run.status === "failed") {
+    return { kind: "failed", reason: run.error?.split("\n", 1)[0].slice(0, 140) || "\u8BF7\u6838\u5BF9\u6267\u884C\u8BB0\u5F55" };
+  }
+  if (run.status === "paused") return { kind: "paused", reason: "\u8C03\u5EA6\u5DF2\u6682\u505C\uFF0C\u53EF\u7EE7\u7EED\u6267\u884C\u6216\u505C\u6B62\u4EFB\u52A1" };
+  if (run.status === "waiting") {
+    const node2 = run.flow.nodes.find((n) => n.id === run.current);
+    if (node2?.kind === "review") return { kind: "review", reason: run.gate || "\u9700\u8981\u5224\u65AD\u5BA1\u67E5\u7ED3\u679C" };
+    const prior = run.steps.at(-2);
+    if (prior?.exit === "manual")
+      return { kind: "review", reason: "\u5BA1\u67E5\u5DF2\u8F6C\u4EA4\u4EBA\u5DE5\u786E\u8BA4\uFF0C\u8BF7\u6838\u5BF9\u4E0A\u4E00\u8F6E\u7ED3\u679C" };
+    const next = target(run.flow, run.current, "approve");
+    if (run.flow.nodes.some((n) => n.id === next && n.kind === "end"))
+      return { kind: "acceptance", reason: "\u6838\u5BF9\u4EA4\u4ED8\u62A5\u544A\uFF0C\u786E\u8BA4\u540E\u7ED3\u675F\u6D41\u7A0B" };
+    return { kind: "approval", reason: "\u6838\u5BF9\u5F53\u524D\u6B65\u9AA4\u7684\u8F93\u5165\uFF0C\u51B3\u5B9A\u662F\u5426\u7EE7\u7EED" };
+  }
+  if (run.blocked) {
+    const reviewers = run.steps.at(-1)?.reviewers?.filter((r) => r.blocked);
+    const pending = reviewers?.length ? reviewers.map((r) => r.blocked) : [run.blocked];
+    const permission = pending.some((s) => s.includes("\u6388\u6743"));
+    return {
+      kind: permission ? "permission" : "question",
+      reason: run.blocked,
+      ...permission && pending.some((s) => !s.includes("\u6388\u6743")) ? { alsoQuestion: true } : {}
+    };
+  }
 }
+
+// src/worker/notices.ts
 var Notices = class {
-  constructor(orca) {
+  constructor(orca, lifetime2) {
     this.orca = orca;
+    this.lifetime = lifetime2;
+    lifetime2.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(this.timer);
+        this.queue.clear();
+      },
+      { once: true }
+    );
   }
   orca;
+  lifetime;
   enabled = true;
+  kinds = [...notificationKinds];
   last = /* @__PURE__ */ new Map();
   displayed = -1;
+  queue = /* @__PURE__ */ new Map();
+  timer;
+  forget(id3) {
+    this.last.delete(id3);
+    this.queue.delete(id3);
+  }
+  configure(enabled, kinds = this.kinds) {
+    this.enabled = enabled;
+    this.kinds = kinds;
+    for (const [id3, item2] of this.queue) {
+      item2.kinds = item2.kinds.filter((k) => kinds.includes(k));
+      if (!enabled || !item2.kinds.length) this.queue.delete(id3);
+    }
+  }
   count(count) {
     if (this.displayed === count) return;
     this.displayed = count;
@@ -22792,26 +22859,41 @@ var Notices = class {
   }
   update(run, count) {
     this.count(count);
-    const title = notice(run);
-    if (!title) {
-      this.last.delete(run.id);
-      return;
-    }
-    const key2 = title + run.steps.length;
+    const attention = attentionFor(run);
+    const kind = run.status === "completed" ? "completed" : attention?.kind;
+    if (!kind) return this.forget(run.id);
+    const key2 = JSON.stringify([kind, run.steps.length, run.blocked]);
     if (this.last.get(run.id) === key2) return;
-    if (run.status === "completed") this.last.delete(run.id);
-    else this.last.set(run.id, key2);
-    if (!this.enabled) return;
-    void this.orca.host.call("notifications.show", {
-      title: "Orca Flow \xB7 " + title,
+    this.last.set(run.id, key2);
+    this.queue.delete(run.id);
+    if (!this.enabled || this.lifetime.aborted) return;
+    const kinds = attention?.alsoQuestion ? [kind, "question"] : [kind];
+    const selected = kinds.filter((k) => this.kinds.includes(k));
+    if (!selected.length) return;
+    this.queue.set(run.id, {
+      kinds: selected,
       body: (run.tree.project + " / " + run.tree.name + " \xB7 " + run.flow.name).slice(0, 200)
-    }).then(({ delivered }) => {
+    });
+    this.timer ??= setTimeout(() => this.flush(), 300);
+  }
+  flush() {
+    this.timer = void 0;
+    const items = Array.from(this.queue.values());
+    this.queue.clear();
+    if (!items.length) return;
+    const counts = /* @__PURE__ */ new Map();
+    for (const item2 of items) for (const k of item2.kinds) counts.set(k, (counts.get(k) ?? 0) + 1);
+    const one = items.length === 1 && counts.size === 1;
+    const title = one ? notificationTitles[items[0].kinds[0]] : items.length + " \u9879\u4EFB\u52A1\u6709\u66F4\u65B0";
+    const body = one ? items[0].body : Array.from(counts, ([k, count]) => notificationTitles[k] + " " + count).join(" \xB7 ");
+    void this.orca.host.call("notifications.show", { title: "Orca Flow \xB7 " + title, body }).then(({ delivered }) => {
       if (!delivered) this.orca.log("\u684C\u9762\u901A\u77E5\u672A\u9001\u8FBE\uFF0C\u8BF7\u68C0\u67E5 Orca \u548C\u7CFB\u7EDF\u901A\u77E5\u8BBE\u7F6E\u3002");
     }).catch(() => this.orca.log("\u53D1\u9001\u684C\u9762\u901A\u77E5\u5931\u8D25\u3002"));
   }
 };
 
 // src/worker/index.ts
+var noticeSelection = external_exports.array(external_exports.enum(notificationKinds)).min(1).max(notificationKinds.length);
 var startInput = external_exports.object({
   treeId: external_exports.string(),
   flowId: external_exports.string(),
@@ -22888,7 +22970,7 @@ function register(orca, chat, readBaseline, tools, lifetime2 = new AbortControll
   const occupied = (tree, except) => Array.from(engines.values()).some(
     (e) => e !== except && !e.released && pathKey(e.run.tree.path) === pathKey(tree.path)
   );
-  const notices = new Notices(orca);
+  const notices = new Notices(orca, lifetime2);
   let unreadable = 0;
   const pending = () => Array.from(engines.values()).filter((e) => needsAttention(e.run)).length;
   let flows = [];
@@ -22916,7 +22998,8 @@ function register(orca, chat, readBaseline, tools, lifetime2 = new AbortControll
       const preset = tapdTemplate();
       if (Buffer.byteLength(JSON.stringify([...flows, preset])) <= 25e4) flows.push(preset);
     }
-    notices.enabled = await orca.storage.get("notifications") !== false;
+    const selection = noticeSelection.safeParse(await orca.storage.get("notificationKinds"));
+    notices.configure(await orca.storage.get("notifications") !== false, selection.data);
     for (const key2 of (await orca.storage.keys()).filter((k) => k.startsWith("run."))) {
       try {
         const value = await orca.storage.get(key2);
@@ -22966,10 +23049,17 @@ function register(orca, chat, readBaseline, tools, lifetime2 = new AbortControll
     );
   });
   orca.panels.handle("catalog", () => tools.catalog());
-  orca.panels.handle("notifications", async ({ enabled }) => {
+  orca.panels.handle("notifications", async (input2) => {
     await ready;
-    await orca.storage.set("notifications", external_exports.boolean().parse(enabled));
-    notices.enabled = enabled;
+    if ("kinds" in input2) {
+      const kinds = [...new Set(noticeSelection.parse(input2.kinds))];
+      await orca.storage.set("notificationKinds", kinds);
+      notices.configure(notices.enabled, kinds);
+    } else {
+      const enabled = external_exports.boolean().parse(input2.enabled);
+      await orca.storage.set("notifications", enabled);
+      notices.configure(enabled);
+    }
     changed2("notifications");
     return null;
   });
@@ -22981,6 +23071,7 @@ function register(orca, chat, readBaseline, tools, lifetime2 = new AbortControll
     if (!engine.released) throw Error("\u4EFB\u52A1\u5C1A\u672A\u4FDD\u5B58\u5B8C\u6210\uFF0C\u8BF7\u5148\u5904\u7406\u539F\u4EFB\u52A1");
     await orca.storage.delete(keyFor(id3));
     engines.delete(id3);
+    notices.forget(id3);
     storedKeys.delete(id3);
     changed2(id3);
     return null;
@@ -22991,6 +23082,7 @@ function register(orca, chat, readBaseline, tools, lifetime2 = new AbortControll
     return {
       flows,
       notifications: notices.enabled,
+      notificationKinds: notices.kinds,
       unreadable,
       runs: Array.from(engines.values(), ({ run: r }) => ({
         id: r.id,
@@ -23001,6 +23093,7 @@ function register(orca, chat, readBaseline, tools, lifetime2 = new AbortControll
         createdAt: r.createdAt,
         ...r.finishedAt ? { finishedAt: r.finishedAt } : {},
         ...r.blocked ? { blocked: r.blocked } : {},
+        ...needsAttention(r) ? { attention: attentionFor(r) } : {},
         nodeName: r.flow.nodes.find((n) => n.id === r.current).name,
         attempt: r.steps.filter((s) => s.nodeId === r.current).length + (r.steps.at(-1)?.nodeId === r.current ? 0 : 1),
         status: r.status,
